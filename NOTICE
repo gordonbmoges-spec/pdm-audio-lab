@@ -1,0 +1,8 @@
+PDM Audio Lab
+Copyright 2026 Gordon B. Moges
+
+This product includes OpenPDM2PCM source code from STMicroelectronics,
+licensed under the Apache License, Version 2.0. The original copyright and
+license notices are retained in the vendored source files under:
+
+pipeline/pdm05_pipeline/vendor/OpenPDM2PCM/

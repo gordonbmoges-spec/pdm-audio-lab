@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>PDM 语音实验台</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="appbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+        <div>
+          <h1>PDM 语音实验台</h1>
+          <p>OpenPDM / Audio Processing</p>
+        </div>
+      </div>
+      <div class="scope-badge"><span></span>本机离线</div>
+    </header>
+
+    <div class="statusbar" id="statusbar" data-tone="idle">
+      <strong id="statusTitle">等待 PDM</strong>
+      <span id="statusDetail">未导入文件</span>
+      <span class="session-id" id="sessionId">SESSION -</span>
+    </div>
+
+    <main class="workspace">
+      <aside class="control-pane">
+        <section class="tool-section import-section">
+          <div class="section-heading">
+            <div><span class="section-index">01</span><h2>PDM 输入</h2></div>
+            <span class="contract">2.048MHz · MSB · 256000 B/s</span>
+          </div>
+          <input id="pdmFile" type="file" accept=".pdm,application/octet-stream" hidden />
+          <button class="dropzone" id="chooseFileButton" type="button">
+            <span class="drop-icon" aria-hidden="true">↑</span>
+            <strong id="fileLabel">选择 PDM 文件</strong>
+            <span id="fileMeta">.pdm</span>
+          </button>
+          <div class="capture-grid" id="captureGrid">
+            <div><span>字节</span><strong>-</strong></div>
+            <div><span>时长</span><strong>-</strong></div>
+            <div><span>one-density</span><strong>-</strong></div>
+            <div><span>SHA-256</span><strong>-</strong></div>
+          </div>
+        </section>
+
+        <section class="tool-section">
+          <div class="section-heading">
+            <div><span class="section-index">02</span><h2>OpenPDM 解码</h2></div>
+          </div>
+          <div class="field-grid compact">
+            <label class="field range-field">
+              <span>音量 <output id="volumeValue">8</output></span>
+              <input id="volume" type="range" min="1" max="128" step="1" value="8" />
+            </label>
+            <label class="field">
+              <span>Shift</span>
+              <input id="shift" type="number" value="0" readonly />
+            </label>
+            <label class="field">
+              <span>HP Hz</span>
+              <input id="hpHz" type="number" min="0" max="2000" step="10" value="50" />
+            </label>
+            <label class="field">
+              <span>LP Hz</span>
+              <input id="lpHz" type="number" min="500" max="7900" step="50" value="6500" />
+            </label>
+          </div>
+          <div class="decode-contract-grid">
+            <label class="field">
+              <span>PDM 实际时钟</span>
+              <select id="pdmClockHz">
+                <option value="2048000">2.048 MHz</option>
+                <option value="1920000">1.920 MHz</option>
+                <option value="1792000">1.792 MHz</option>
+                <option value="1664000">1.664 MHz</option>
+                <option value="1536000">1.536 MHz</option>
+                <option value="1408000">1.408 MHz</option>
+                <option value="1280000">1.280 MHz</option>
+                <option value="1152000">1.152 MHz</option>
+                <option value="1024000">1.024 MHz</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>Decimation</span>
+              <input id="decimation" type="number" value="128" readonly />
+            </label>
+            <div class="derived-rate">
+              <span>生成 PCM</span>
+              <strong id="pcmRateValue">16000 Hz</strong>
+            </div>
+          </div>
+        </section>
+
+        <section class="tool-section">
+          <div class="section-heading">
+            <div><span class="section-index">03</span><h2>音频增强</h2></div>
+            <label class="toggle"><input id="periodicHum" type="checkbox" checked /><span></span>周期模板</label>
+          </div>
+          <div class="field-grid">
+            <label class="field">
+              <span>周期频率 Hz</span>
+              <input id="humHz" type="number" min="20" max="500" step="0.5" value="62.5" />
+            </label>
+            <label class="field range-field">
+              <span>减除强度 <output id="humStrengthValue">0.65</output></span>
+              <input id="humStrength" type="range" min="0" max="1.5" step="0.05" value="0.65" />
+            </label>
+            <label class="field">
+              <span>带通下限 Hz</span>
+              <input id="bandLow" type="number" min="20" max="7000" step="10" value="150" />
+            </label>
+            <label class="field">
+              <span>带通上限 Hz</span>
+              <input id="bandHigh" type="number" min="100" max="7900" step="50" value="5000" />
+            </label>
+            <label class="field">
+              <span>Notch Hz</span>
+              <input id="notch" type="text" value="none" spellcheck="false" />
+            </label>
+            <label class="field">
+              <span>降噪</span>
+              <select id="noiseSuppression">
+                <option value="none">关闭</option>
+                <option value="afftdn_15db">FFT 15dB</option>
+                <option value="afftdn_20db">FFT 20dB</option>
+                <option value="afftdn_25db">FFT 25dB</option>
+                <option value="anlmdn">Non-local means</option>
+                <option value="rnnoise">RNNoise 人声提取</option>
+              </select>
+            </label>
+          </div>
+          <div class="agc-row">
+            <label class="toggle"><input id="agc" type="checkbox" /><span></span>AGC</label>
+            <label class="inline-field"><span>RMS dBFS</span><input id="targetRms" type="number" min="-40" max="-3" step="1" value="-18" /></label>
+            <label class="inline-field"><span>Peak dBFS</span><input id="peakDbfs" type="number" min="-12" max="0" step="0.5" value="-3" /></label>
+          </div>
+        </section>
+
+        <div class="control-actions">
+          <button id="resetButton" type="button">恢复默认参数</button>
+          <button id="processButton" class="primary" type="button" disabled>生成新对比结果</button>
+        </div>
+      </aside>
+
+      <section class="result-pane">
+        <div class="result-header">
+          <div>
+            <span class="eyebrow">OUTPUT MONITOR</span>
+            <h2 id="runTitle">尚未生成</h2>
+          </div>
+          <div class="run-history" id="runHistory"></div>
+        </div>
+
+        <div class="audio-grid">
+          <article class="audio-tool">
+            <div class="audio-heading">
+              <div><span class="signal-dot raw"></span><h3>OpenPDM 原始解码</h3></div>
+              <span id="decodedBadge">-</span>
+            </div>
+            <canvas id="decodedWave" width="960" height="220" aria-label="OpenPDM 解码波形"></canvas>
+            <audio id="decodedAudio" controls preload="metadata"></audio>
+            <div class="audio-stats" id="decodedStats"><span>-</span><span>-</span><span>-</span></div>
+          </article>
+
+          <article class="audio-tool">
+            <div class="audio-heading">
+              <div><span class="signal-dot processed"></span><h3>增强处理</h3></div>
+              <span id="processedBadge">-</span>
+            </div>
+            <canvas id="processedWave" width="960" height="220" aria-label="增强处理波形"></canvas>
+            <audio id="processedAudio" controls preload="metadata"></audio>
+            <div class="audio-stats" id="processedStats"><span>-</span><span>-</span><span>-</span></div>
+          </article>
+        </div>
+
+        <section class="metrics-section">
+          <div class="section-heading">
+            <div><span class="section-index">04</span><h2>运行指标</h2></div>
+            <div class="report-links" id="reportLinks"></div>
+          </div>
+          <div class="metrics-table" id="metricsTable">
+            <div><span>参数</span><strong>-</strong></div>
+            <div><span>Decoded SHA</span><strong>-</strong></div>
+            <div><span>Processed SHA</span><strong>-</strong></div>
+            <div><span>执行边界</span><strong>本机离线</strong></div>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div class="busy-overlay" id="busyOverlay" hidden>
+      <div class="busy-panel"><span class="spinner"></span><strong id="busyText">处理中</strong></div>
+    </div>
+    <script src="/app.js"></script>
+  </body>
+</html>

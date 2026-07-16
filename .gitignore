@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.DS_Store
+workspace/
+*.pdm
+*.pcm
+*.wav
+*.log
+pipeline/pdm05_pipeline/.build/
+tools/rnnoise_demo
